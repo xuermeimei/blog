@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pixel Starfield Blog</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --text-main: rgba(255, 255, 255, 0.85);
+            --text-dim: rgba(255, 255, 255, 0.35);
+            --accent: #ffffff;
+            --transition-speed: 0.5s; 
+            --slider-bg: rgba(255, 255, 255, 0.1);
+        }
+
+        /* 🪄 魔法棒光标 - 将 Emoji 转换为 SVG 作为自定义 Cursor */
+        /* 偏移量设置为 4 4，让魔法棒的发光顶端作为点击点 */
+        .pixel-cursor {
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" style="font-size: 24px;"><text y="24" x="0">🪄</text></svg>') 4 4, auto;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity var(--transition-speed) ease-out;
+            z-index: 1;
+        }
+
+        .page.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 2;
+        }
+
+        /* --- 星空页 --- */
+        #page-welcome { background: #000; }
+        canvas { 
+            display: block; 
+            image-rendering: pixelated; 
+        }
+
+        #center-instruction {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--text-main);
+            font-size: 14px;
+            letter-spacing: 0.15em;
+            text-align: center;
+            transition: opacity 0.8s ease;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        #enter-link, #journal-shortcut, .back-btn, .post-item, input[type="range"] {
+            cursor: pointer; 
+        }
+
+        #enter-link {
+            color: var(--text-dim);
+            text-decoration: underline;
+            text-underline-offset: 4px;
+            pointer-events: auto;
+            transition: color 0.3s ease;
+        }
+        #enter-link:hover { color: #fff; }
+
+        #journal-shortcut {
+            position: absolute;
+            top: 30px;
+            right: 40px;
+            font-size: 11px;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+            z-index: 10;
+            transition: color 0.3s, opacity 1.5s ease;
+            text-transform: uppercase;
+            border-bottom: 1px solid transparent;
+            opacity: 0;
+            pointer-events: none;
+        }
+        #journal-shortcut.visible { opacity: 1; pointer-events: auto; }
+        #journal-shortcut:hover { color: var(--accent); border-bottom: 1px solid var(--accent); }
+
+        /* --- 列表页 --- */
+        #page-list {
+            background: #000;
+            overflow-y: auto;
+            padding: 12vh 8vw;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .page.active .list-container {
+            animation: waterSurfaceFloat 1.5s cubic-bezier(0.1, 0.4, 0.2, 1) forwards;
+        }
+
+        @keyframes waterSurfaceFloat {
+            from { opacity: 0; transform: scale(1.15); filter: blur(15px); }
+            to { opacity: 1; transform: scale(1); filter: blur(0); }
+        }
+
+        .list-container { max-width: 700px; margin: 0 auto; }
+
+        .nav-header {
+            margin-bottom: 80px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .nav-header h1 { 
+            font-size: 20px; 
+            letter-spacing: 6px; 
+            font-weight: normal; 
+            color: var(--accent);
+        }
+
+        .back-btn { 
+            font-size: 10px; 
+            color: var(--text-dim); 
+            letter-spacing: 1px;
+            transition: color 0.3s;
+        }
+        .back-btn:hover { color: var(--accent); }
+
+        .post-item {
+            margin-bottom: 50px;
+            padding-left: 20px;
+            border-left: 1px solid rgba(255,255,255,0);
+            transition: all 0.4s ease;
+        }
+
+        .post-item:hover {
+            border-left: 1px solid var(--accent);
+            padding-left: 30px;
+        }
+
+        .post-date { font-size: 11px; color: var(--text-dim); margin-bottom: 8px; letter-spacing: 2px; }
+        .post-title { font-size: 22px; transition: color 0.3s; }
+
+        /* --- 详情页 --- */
+        #page-article {
+            background: #000;
+            overflow-y: auto;
+            padding: 12vh 8vw;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .article-container { max-width: 650px; margin: 0 auto; }
+        .article-header { margin-bottom: 40px; }
+        .article-title { font-size: 28px; margin-bottom: 10px; line-height: 1.3; color: var(--accent); }
+        .article-meta { color: var(--text-dim); font-size: 12px; letter-spacing: 1px; margin-bottom: 5px; }
+        .article-body { font-size: 16px; line-height: 1.8; color: rgba(255, 255, 255, 0.75); margin-bottom: 80px; }
+        .article-body p { margin-bottom: 25px; }
+
+        /* --- 底部 Slider --- */
+        #footer {
+            position: fixed;
+            bottom: 25px;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            z-index: 100;
+            background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 100%);
+            transition: opacity 0.5s, transform 0.5s;
+        }
+        #footer.hidden { opacity: 0; pointer-events: none; transform: translateY(20px); }
+
+        .slider-wrapper { width: 100%; position: relative; display: flex; flex-direction: column; align-items: center; }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%; height: 4px; background: var(--slider-bg); outline: none; border-radius: 0;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 80px; height: 10px; background: #fff; border-radius: 5px; margin-top: -3px;
+        }
+
+        .slider-text { margin-bottom: 12px; color: var(--text-dim); font-size: 9px; text-transform: uppercase; letter-spacing: 3px; }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); }
+    </style>
+</head>
+<body class="pixel-cursor">
+
+    <div id="page-welcome" class="page active">
+        <div id="journal-shortcut" onclick="navigateTo('page-list')">Access Journal</div>
+        <div id="center-instruction">
+            Click to draw some stars, or <span id="enter-link">skip to enter</span>
+        </div>
+        <canvas id="starCanvas"></canvas>
+    </div>
+
+    <div id="page-list" class="page">
+        <div class="list-container">
+            <header class="nav-header">
+                <h1>JOURNAL</h1>
+                <span class="back-btn" onclick="navigateTo('page-welcome')">← BACK TO GALAXY</span>
+            </header>
+            <div id="blog-list-target"></div>
+        </div>
+    </div>
+
+    <div id="page-article" class="page">
+        <div class="article-container">
+            <div class="article-header">
+                <div class="article-meta" id="post-meta"></div>
+                <h1 class="article-title" id="post-title"></h1>
+            </div>
+            <div class="article-body" id="post-content"></div>
+            <span class="back-btn" onclick="navigateTo('page-list')">← BACK TO JOURNAL</span>
+        </div>
+    </div>
+
+    <div id="footer">
+        <div class="slider-wrapper">
+            <div class="slider-text">Drag to Erase</div>
+            <input type="range" id="clearSlider" min="0" max="100" value="0">
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        let POSTS_INDEX = null;
+
+        let hasAutoJumped = false; 
+        let isFirstVisit = true; 
+
+        function navigateTo(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            const targetPage = document.getElementById(pageId);
+            targetPage.classList.add('active');
+            
+            const footer = document.getElementById('footer');
+            const shortcut = document.getElementById('journal-shortcut');
+
+            if (pageId === 'page-welcome') {
+                footer.classList.remove('hidden');
+                document.body.classList.add('pixel-cursor');
+                if (!isFirstVisit) shortcut.classList.add('visible');
+            } else {
+                footer.classList.add('hidden');
+                document.body.classList.remove('pixel-cursor');
+                shortcut.classList.remove('visible');
+                isFirstVisit = false;
+                targetPage.scrollTop = 0;
+            }
+        }
+
+        async function loadPostsIndex() {
+            if (POSTS_INDEX) return POSTS_INDEX;
+            const res = await fetch('content/posts/index.json', { cache: 'no-store' });
+            if (!res.ok) throw new Error(`Failed to load posts index: ${res.status}`);
+            POSTS_INDEX = await res.json();
+            return POSTS_INDEX;
+        }
+
+        async function openPost(id) {
+            const index = await loadPostsIndex();
+            const post = (index.posts || []).find(p => p.id === id);
+            if (!post) throw new Error(`Post not found: ${id}`);
+
+            const mdRes = await fetch(post.path, { cache: 'no-store' });
+            if (!mdRes.ok) throw new Error(`Failed to load post markdown: ${mdRes.status}`);
+            const mdRaw = await mdRes.text();
+            const md = mdRaw.replace(/^---[\s\S]*?---\s*/, '');
+
+            document.getElementById('post-title').innerText = post.title;
+            document.getElementById('post-meta').innerText = post.displayDate || post.date || '';
+            document.getElementById('post-content').innerHTML = marked.parse(md);
+            navigateTo('page-article');
+        }
+
+        const listContainer = document.getElementById('blog-list-target');
+        (async () => {
+            try {
+                const index = await loadPostsIndex();
+                (index.posts || []).forEach(post => {
+                    const div = document.createElement('div');
+                    div.className = 'post-item';
+                    div.onclick = () => openPost(post.id);
+                    div.innerHTML = `<div class="post-date">${post.displayDate || post.date || ''}</div><div class="post-title">${post.title}</div>`;
+                    listContainer.appendChild(div);
+                });
+            } catch (e) {
+                listContainer.innerHTML = `<div class="post-date">Failed to load posts.</div>`;
+                console.error(e);
+            }
+        })();
+
+        // --- 星空系统 ---
+        const canvas = document.getElementById('starCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        const slider = document.getElementById('clearSlider');
+        const centerText = document.getElementById('center-instruction');
+        const enterLink = document.getElementById('enter-link');
+
+        const GRID_RES = 280; 
+        let cellSize = 1, cols = 0, rows = 0, pixelData, particles = []; 
+
+        const TEMPLATES = {
+            outline_11: [[0,-5,0.8],[0,-4,1],[0,5,0.8],[0,4,1],[-5,0,0.8],[-4,0,1],[5,0,0.8],[4,0,1],[-1,-3,1],[1,-3,1],[-1,3,1],[1,3,1],[-3,-1,1],[-3,1,1],[3,-1,1],[3,1,1],[-2,-2,1],[2,-2,1],[-2,2,1],[2,2,1]],
+            outline_9: [[0,-3,1],[0,3,1],[-3,0,1],[3,0,1],[-1,-2,1],[1,-2,1],[-1,2,1],[1,2,1],[-2,-1,1],[2,-1,1],[-2,1,1],[2,1,1]],
+            ring_burst: [[0,-2,1],[0,-3,0.8],[0,2,1],[0,3,0.8],[-2,0,1],[-3,0,0.8],[2,0,1],[3,0,0.8],[-2,-2,0.9],[2,-2,0.9],[-2,2,0.9],[2,2,0.9]],
+            cross_5: [[0,0,1],[0,-1,0.8],[0,-2,0.5],[0,1,0.8],[0,2,0.5],[-1,0,0.8],[-2,0,0.5],[1,0,0.8],[2,0,0.5]],
+            cross_3: [[0,0,1],[0,-1,0.7],[0,1,0.7],[-1,0,0.7],[1,0,0.7]],
+            single_pixel: [[0,0,1.0]]
+        };
+
+        let lastX = -1, lastY = -1, isPointerDown = false, lastSliderVal = 0;
+
+        function init() {
+            resize();
+            window.addEventListener('resize', resize);
+            enterLink.addEventListener('click', (e) => { e.stopPropagation(); navigateTo('page-list'); });
+
+            canvas.addEventListener('pointerdown', (e) => {
+                isPointerDown = true;
+                triggerStamp(e.clientX, e.clientY);
+                centerText.style.opacity = '0';
+            });
+            window.addEventListener('pointermove', (e) => { if (isPointerDown) triggerStamp(e.clientX, e.clientY); });
+            window.addEventListener('pointerup', () => { isPointerDown = false; lastX = -1; lastY = -1; });
+
+            slider.addEventListener('input', (e) => {
+                const currentVal = parseInt(e.target.value);
+                const targetCol = Math.floor((currentVal / 100) * cols);
+                const prevCol = Math.floor((lastSliderVal / 100) * cols);
+                const start = Math.min(prevCol, targetCol);
+                const end = Math.max(prevCol, targetCol);
+
+                let erasedCount = 0;
+                for (let c = start; c <= end; c++) {
+                    for (let r = 0; r < rows; r++) {
+                        const idx = (r * cols + c) * 5;
+                        if (pixelData[idx + 3] > 0.1) {
+                            createParticle(c, r, pixelData[idx], pixelData[idx+1], pixelData[idx+2]);
+                            pixelData[idx + 3] = 0; erasedCount++;
+                        }
+                    }
+                }
+
+                if (erasedCount > 0 && !hasAutoJumped) {
+                    hasAutoJumped = true;
+                    setTimeout(() => { navigateTo('page-list'); }, 2500);
+                }
+
+                lastSliderVal = currentVal;
+                if (currentVal >= 99) setTimeout(() => { if(slider.value >= 99) resetSlider(); }, 300);
+            });
+            requestAnimationFrame(render);
+        }
+
+        function createParticle(x, y, r, g, b) {
+            particles.push({
+                x: x * cellSize, y: y * cellSize,
+                vx: (Math.random() - 0.5) * 0.4, 
+                vy: Math.random() * 1.5, 
+                life: 1.0, r, g, b
+            });
+        }
+
+        function resetSlider() {
+            let val = parseInt(slider.value);
+            const anim = () => { if (val > 0) { val -= 8; slider.value = Math.max(0, val); lastSliderVal = val; requestAnimationFrame(anim); } };
+            anim();
+        }
+
+        function resize() {
+            const w = window.innerWidth, h = window.innerHeight;
+            canvas.width = w; canvas.height = h;
+            cellSize = Math.ceil(w / GRID_RES);
+            cols = Math.ceil(w / cellSize); rows = Math.ceil(h / cellSize);
+            pixelData = new Float32Array(cols * rows * 5);
+            ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+        }
+
+        function triggerStamp(x, y) {
+            const gridX = Math.floor(x / cellSize), gridY = Math.floor(y / cellSize);
+            if (lastX !== -1 && Math.hypot(gridX - lastX, gridY - lastY) < 12) return;
+            stampStar(x, y);
+            lastX = gridX; lastY = gridY;
+        }
+
+        function stampStar(x, y) {
+            const gridX = Math.floor(x / cellSize), gridY = Math.floor(y / cellSize);
+            const typeRoll = Math.random();
+            let template;
+            if (typeRoll < 0.15) template = Math.random() > 0.5 ? TEMPLATES.outline_11 : TEMPLATES.outline_9;
+            else if (typeRoll < 0.30) template = TEMPLATES.ring_burst;
+            else if (typeRoll < 0.50) template = TEMPLATES.single_pixel;
+            else template = Math.random() > 0.3 ? TEMPLATES.cross_3 : TEMPLATES.cross_5;
+
+            let r = 255, g = 255, b = 255;
+            const colorRoll = Math.random();
+            if (colorRoll < 0.1) { r = 210; g = 230; b = 255; } 
+            else if (colorRoll < 0.2) { r = 255; g = 252; b = 210; }
+
+            const flickerSpeed = 0.04 + Math.random() * 0.08;
+
+            template.forEach(([dx, dy, intensity]) => {
+                const tx = gridX + dx, ty = gridY + dy;
+                if (tx >= 0 && tx < cols && ty >= 0 && ty < rows) {
+                    const idx = (ty * cols + tx) * 5;
+                    pixelData[idx] = r; pixelData[idx+1] = g; pixelData[idx+2] = b;
+                    pixelData[idx+3] = intensity; pixelData[idx+4] = flickerSpeed;
+                }
+            });
+        }
+
+        function render(time) {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let y = 0; y < rows; y++) {
+                for (let x = 0; x < cols; x++) {
+                    const idx = (y * cols + x) * 5;
+                    let brightness = pixelData[idx + 3];
+                    if (brightness > 0) {
+                        const flicker = Math.sin(time * pixelData[idx + 4]) * 0.2;
+                        const finalB = Math.max(0, Math.min(1, brightness + flicker));
+                        if (finalB > 0.05) {
+                            const r = Math.floor(pixelData[idx] * finalB);
+                            const g = Math.floor(pixelData[idx + 1] * finalB);
+                            const b = Math.floor(pixelData[idx + 2] * finalB);
+                            ctx.fillStyle = `rgb(${r},${g},${b})`;
+                            ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                        }
+                    }
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life -= 0.012;
+                if (p.life <= 0 || p.y > canvas.height) { particles.splice(i, 1); continue; }
+                ctx.fillStyle = `rgba(${p.r},${p.g},${p.b},${p.life})`;
+                ctx.fillRect(Math.floor(p.x), Math.floor(p.y), cellSize, cellSize);
+            }
+            requestAnimationFrame(render);
+        }
+
+        init();
+    </script>
+</body>
+</html>
+

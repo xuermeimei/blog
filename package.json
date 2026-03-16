@@ -1,0 +1,11 @@
+{
+  "name": "pixel-starfield-blog",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "posts:index": "node scripts/build-post-index.mjs"
+  },
+  "dependencies": {
+    "gray-matter": "^4.0.3"
+  }
+}

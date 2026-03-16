@@ -1,0 +1,40 @@
+{
+  "posts": [
+    {
+      "id": "p1",
+      "title": "流动的像素：数字世界的眼泪",
+      "date": "2026-02-15",
+      "displayDate": "FEB 15, 2026",
+      "lang": "zh",
+      "file": "p1-flowing-pixels-digital-tears.md",
+      "path": "content/posts/p1-flowing-pixels-digital-tears.md"
+    },
+    {
+      "id": "p2",
+      "title": "关于极简主义的深度思考",
+      "date": "2026-01-28",
+      "displayDate": "JAN 28, 2026",
+      "lang": "zh",
+      "file": "p2-minimalism-thoughts.md",
+      "path": "content/posts/p2-minimalism-thoughts.md"
+    },
+    {
+      "id": "p3",
+      "title": "代码中的重力模拟",
+      "date": "2025-12-12",
+      "displayDate": "DEC 12, 2025",
+      "lang": "zh",
+      "file": "p3-gravity-sim-in-code.md",
+      "path": "content/posts/p3-gravity-sim-in-code.md"
+    },
+    {
+      "id": "p0",
+      "title": "The Smallest Measure of Forever",
+      "date": "2025-12-02",
+      "displayDate": "DEC 2, 2025",
+      "lang": "en",
+      "file": "p0-the-smallest-measure-of-forever.md",
+      "path": "content/posts/p0-the-smallest-measure-of-forever.md"
+    }
+  ]
+}
